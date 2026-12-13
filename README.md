@@ -49,7 +49,7 @@ Final Project/
 - Python 3.12 recommended, with `pandas`, `seaborn`, `matplotlib`, `scipy`, `scanpy`, `python-igraph` and `leidenalg`
 
 ```bash
-pip install pandas seaborn matplotlib scipy scanpy python-igraph leidenalg
+pip install pandas seaborn matplotlib scipy scanpy python-igraph leidenalg jinja2
 ```
 
 ## Reproducing the analysis
