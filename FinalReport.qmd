@@ -16,16 +16,30 @@ execute:
 #| include: false
 import pandas as pd
 import scanpy as sc
+from scipy.io import mmread
 
-features = pd.read_table("data/GSM9784567_S2_features.tsv.gz", header=None)
-barcodes = pd.read_table("data/GSM9784567_S2_barcodes.tsv.gz", header=None)
-matrix = pd.read_table("data/GSM9784567_S2_matrix.mtx.gz", header=None)
-markers = pd.read_csv("results/markers.csv")
+features = pd.read_table("Final Project/data/GSM9784567_S2_features.tsv.gz", header=None)
+barcodes = pd.read_table("Final Project/data/GSM9784567_S2_barcodes.tsv.gz", header=None)
+
+# rebuild adata from the raw files, using the same filters as the analysis script
+matrix = mmread("Final Project/data/GSM9784567_S2_matrix.mtx.gz").T.tocsr()
+adata = sc.AnnData(matrix.astype("float32"))
+adata.var_names = features[1].astype(str).to_numpy()
+adata.var_names_make_unique()
+adata.var["mt"] = adata.var_names.str.upper().str.startswith("MT-")
+sc.pp.calculate_qc_metrics(adata, qc_vars=["mt"], inplace=True,
+                           percent_top=None, log1p=False)
+sc.pp.filter_cells(adata, min_genes=200)
+sc.pp.filter_genes(adata, min_cells=3)
+keep = (adata.obs["n_genes_by_counts"] < 6000) & (adata.obs["pct_counts_mt"] < 20)
+adata = adata[keep].copy()
+
+markers = pd.read_csv("Final Project/results/markers.csv")
 
 n_genes = f"{len(features):,}"
 n_barcodes = f"{len(barcodes):,}"
 n_cells = f"{adata.n_obs:,}"
-n_clusters = adata.obs["leiden"].nunique()
+n_clusters = markers["group"].nunique()
 ```
 
 This dataset is one sample (GSM9784567, S2) containing `{python} n_genes` features and
@@ -71,7 +85,7 @@ Cells with fewer than 200 detected genes, 6,000 or more detected genes, or 20% o
 more mitochondrial reads were removed, as were genes found in fewer than 3 cells.
 Clustering used 20 principal components and a Leiden resolution of 0.5.
 Code and documentation are available at
-<https://github.com/eholl-uo/BioE-Comp-Tools-Final-Project>.
+<https://github.com/eholl-uo/BioE-Comp-Tools-Final=Project>.
 
 Computing environment:
 
