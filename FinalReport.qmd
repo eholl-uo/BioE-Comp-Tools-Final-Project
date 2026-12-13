@@ -1,0 +1,101 @@
+---
+title: "Final Project: Evaluation of the Benoit Lab Single-Cell RNA-seq Dataset"
+author: "Emma Holloway"
+date: today
+format:
+  html:
+    toc: true          # table of contents
+    embed-resources: true
+execute:
+  echo: false          # hide code everywhere, unless a chunk override
+---
+
+## Work
+
+```{python}
+#| include: false
+import pandas as pd
+import scanpy as sc
+
+features = pd.read_table("data/GSM9784567_S2_features.tsv.gz", header=None)
+barcodes = pd.read_table("data/GSM9784567_S2_barcodes.tsv.gz", header=None)
+matrix = pd.read_table("data/GSM9784567_S2_matrix.mtx.gz", header=None)
+markers = pd.read_csv("results/markers.csv")
+
+n_genes = f"{len(features):,}"
+n_barcodes = f"{len(barcodes):,}"
+n_cells = f"{adata.n_obs:,}"
+n_clusters = adata.obs["leiden"].nunique()
+```
+
+This dataset is one sample (GSM9784567, S2) containing `{python} n_genes` features and
+`{python} n_barcodes` barcodes. After quality control filtering, `{python} n_cells`
+cells remained and were grouped into `{python} n_clusters` clusters.
+
+Before filtering, I examined the genes detected, total counts and percentage of
+mitochondrial reads in each cell (@fig-qc).
+
+![Quality control metrics per cell before filtering.](results/qc_violin.png){#fig-qc}
+
+For each cell $c$, the count of each gene $g$ was scaled to a total of 10,000 and
+log transformed:
+
+$$
+x_{gc} = \ln\left(1 + 10^4 \frac{y_{gc}}{\sum_{g} y_{gc}}\right)
+$$ {#eq-norm}
+
+Using values from @eq-norm for the 2,000 highly variable genes, I ran PCA
+(@fig-pca), then clustered the cells and visualized them with UMAP (@fig-umap).
+
+![Cells on the first two principal components, colored by cluster.](results/pca_clusters.png){#fig-pca}
+
+![UMAP of cells colored by Leiden cluster.](results/umap_clusters.png){#fig-umap}
+
+Marker genes for each cluster were ranked with a Wilcoxon rank-sum test comparing
+that cluster with all other cells (@fig-markers, @tbl-markers).
+
+![Top three marker genes for each cluster.](results/top_markers_all_clusters.png){#fig-markers}
+
+```{python}
+#| label: tbl-markers
+#| tbl-cap: "Top three marker genes per cluster."
+top = markers.groupby("group").head(3)
+top = top[["group", "names", "logfoldchanges", "pvals_adj"]]
+top.columns = ["Cluster", "Gene", "Log fold change", "Adjusted p-value"]
+top.style.hide(axis="index").format({"Log fold change": "{:.2f}", "Adjusted p-value": "{:.2e}"})
+```
+
+## Methods
+
+Cells with fewer than 200 detected genes, 6,000 or more detected genes, or 20% or
+more mitochondrial reads were removed, as were genes found in fewer than 3 cells.
+Clustering used 20 principal components and a Leiden resolution of 0.5.
+Code and documentation are available at
+<https://github.com/eholl-uo/BioE-Comp-Tools-Final-Project>.
+
+Computing environment:
+
+```{python}
+#| include: false
+import platform, subprocess
+from datetime import date
+import seaborn as sns, matplotlib
+
+os_text = f"{platform.system()} {platform.release()}"
+py_text = platform.python_version()
+
+try:
+    quarto_text = subprocess.run(["quarto", "--version"], capture_output=True,
+                                 text=True).stdout.strip()
+except Exception:
+    quarto_text = "unknown"
+
+run_date = date.today().strftime("%B %d, %Y")
+```
+
+All analyses were run locally on a personal computer (`{python} os_text`) in
+Positron, using Python `{python} py_text` and Quarto `{python} quarto_text`. The
+analysis used Scanpy `{python} sc.__version__` and pandas `{python} pd.__version__`,
+and figures were made with seaborn `{python} sns.__version__` and matplotlib
+`{python} matplotlib.__version__`. The report was rendered on `{python} run_date`.
+The analysis script is `scripts/FinalProject_Analysis.py`.
