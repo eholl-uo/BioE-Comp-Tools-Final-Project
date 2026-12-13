@@ -18,11 +18,11 @@ import pandas as pd
 import scanpy as sc
 from scipy.io import mmread
 
-features = pd.read_table("Final Project/data/GSM9784567_S2_features.tsv.gz", header=None)
-barcodes = pd.read_table("Final Project/data/GSM9784567_S2_barcodes.tsv.gz", header=None)
+features = pd.read_table("data/GSM9784567_S2_features.tsv.gz", header=None)
+barcodes = pd.read_table("data/GSM9784567_S2_barcodes.tsv.gz", header=None)
 
 # rebuild adata from the raw files, using the same filters as the analysis script
-matrix = mmread("Final Project/data/GSM9784567_S2_matrix.mtx.gz").T.tocsr()
+matrix = mmread("data/GSM9784567_S2_matrix.mtx.gz").T.tocsr()
 adata = sc.AnnData(matrix.astype("float32"))
 adata.var_names = features[1].astype(str).to_numpy()
 adata.var_names_make_unique()
@@ -34,7 +34,7 @@ sc.pp.filter_genes(adata, min_cells=3)
 keep = (adata.obs["n_genes_by_counts"] < 6000) & (adata.obs["pct_counts_mt"] < 20)
 adata = adata[keep].copy()
 
-markers = pd.read_csv("Final Project/results/markers.csv")
+markers = pd.read_csv("results/markers.csv")
 
 n_genes = f"{len(features):,}"
 n_barcodes = f"{len(barcodes):,}"
